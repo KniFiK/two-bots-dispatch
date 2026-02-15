@@ -1,0 +1,24 @@
+# secrets
+.env
+.env.*
+*.env
+
+# python
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+
+# virtual env
+.venv/
+venv/
+
+# logs
+*.log
+
+# system
+.DS_Store
+Thumbs.db
+
+# docker
+docker-data/
