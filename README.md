@@ -64,3 +64,7 @@ python -m apps.worker_bot.main
 ## Примечания
 - Выплаты исполнителям отмечаются менеджером вручную (`payouts`), без in-app баланса.
 - Структуры для file_id фото/паспортов заложены в БД.
+## Notes (important for maintenance)
+- Alembic runs in sync mode, поэтому в `migrations/env.py` принудительно заменяем `postgresql+asyncpg` на `postgresql+psycopg` только для миграций (иначе `MissingGreenlet`).
+- Проект в flat-layout, поэтому в `pyproject.toml` явно настроен package discovery для `apps` и `core`, иначе `pip install -e .` падает.
+- В Dockerfile ставим `psycopg[binary]` чтобы миграции работали.
