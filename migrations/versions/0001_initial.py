@@ -1,12 +1,13 @@
 """initial schema
 
 Revision ID: 0001_initial
-Revises: 
+Revises:
 Create Date: 2026-02-12
 """
 
 from alembic import op
 import sqlalchemy as sa
+from sqlalchemy.dialects import postgresql
 
 
 revision = "0001_initial"
@@ -24,6 +25,7 @@ def upgrade() -> None:
         sa.Column("created_at", sa.DateTime(timezone=True), server_default=sa.text("now()")),
         sa.UniqueConstraint("tg_id"),
     )
+
     op.create_table(
         "clients",
         sa.Column("id", sa.Integer(), primary_key=True),
@@ -31,6 +33,7 @@ def upgrade() -> None:
         sa.Column("name", sa.String(length=255), nullable=True),
         sa.Column("phone", sa.String(length=32), nullable=True),
     )
+
     op.create_table(
         "workers",
         sa.Column("id", sa.Integer(), primary_key=True),
@@ -42,7 +45,15 @@ def upgrade() -> None:
         sa.Column("city", sa.String(length=128), nullable=False),
         sa.Column("photo_file_id", sa.String(length=512), nullable=True),
         sa.Column("passport_file_id", sa.String(length=512), nullable=True),
-        sa.Column("skills", sa.JSON(), nullable=False),
+
+        # FIX: JSONB + default empty array, needed for contains()
+        sa.Column(
+            "skills",
+            postgresql.JSONB(astext_type=sa.Text()),
+            nullable=False,
+            server_default=sa.text("'[]'::jsonb"),
+        ),
+
         sa.Column("is_self_employed", sa.Boolean(), nullable=False, server_default=sa.text("false")),
         sa.Column("status", sa.Enum("NEW", "ON_REVIEW", "VERIFIED", "BLOCKED", name="workerprofilestatus"), nullable=False),
         sa.Column("xp", sa.Integer(), nullable=False, server_default="0"),
@@ -54,6 +65,7 @@ def upgrade() -> None:
         sa.Column("blocked_until", sa.DateTime(timezone=True), nullable=True),
         sa.Column("created_at", sa.DateTime(timezone=True), server_default=sa.text("now()")),
     )
+
     op.create_table(
         "orders",
         sa.Column("id", sa.Integer(), primary_key=True),
@@ -69,12 +81,31 @@ def upgrade() -> None:
         sa.Column("client_rate", sa.Integer(), nullable=False),
         sa.Column("service_fee_per_hour", sa.Integer(), nullable=False),
         sa.Column("worker_rate", sa.Integer(), nullable=False),
-        sa.Column("status", sa.Enum(
-            "DRAFT","PENDING_CONFIRM","PUBLISHED","COLLECTING","ASSIGNING","ASSIGNED","EN_ROUTE","ON_SITE","IN_PROGRESS","COMPLETED","PAID_OUT","CANCELLED","FAILED","DISPUTE", name="orderstatus"
-        ), nullable=False),
+        sa.Column(
+            "status",
+            sa.Enum(
+                "DRAFT",
+                "PENDING_CONFIRM",
+                "PUBLISHED",
+                "COLLECTING",
+                "ASSIGNING",
+                "ASSIGNED",
+                "EN_ROUTE",
+                "ON_SITE",
+                "IN_PROGRESS",
+                "COMPLETED",
+                "PAID_OUT",
+                "CANCELLED",
+                "FAILED",
+                "DISPUTE",
+                name="orderstatus",
+            ),
+            nullable=False,
+        ),
         sa.Column("created_at", sa.DateTime(timezone=True), server_default=sa.text("now()")),
         sa.Column("updated_at", sa.DateTime(timezone=True), server_default=sa.text("now()")),
     )
+
     op.create_table(
         "order_responses",
         sa.Column("id", sa.Integer(), primary_key=True),
@@ -84,6 +115,7 @@ def upgrade() -> None:
         sa.Column("created_at", sa.DateTime(timezone=True), server_default=sa.text("now()")),
         sa.UniqueConstraint("order_id", "worker_user_id", name="uq_response_order_worker"),
     )
+
     op.create_table(
         "assignments",
         sa.Column("id", sa.Integer(), primary_key=True),
@@ -91,8 +123,13 @@ def upgrade() -> None:
         sa.Column("worker_user_id", sa.Integer(), sa.ForeignKey("users.id"), nullable=False),
         sa.Column("role", sa.Enum("MAIN", "RESERVE", "COORDINATOR", name="assignmentrole"), nullable=False),
         sa.Column("assigned_at", sa.DateTime(timezone=True), server_default=sa.text("now()")),
-        sa.Column("status", sa.Enum("ASSIGNED", "DECLINED", "EN_ROUTE", "ON_SITE", "COMPLETED", "NO_SHOW", name="assignmentstatus"), nullable=False),
+        sa.Column(
+            "status",
+            sa.Enum("ASSIGNED", "DECLINED", "EN_ROUTE", "ON_SITE", "COMPLETED", "NO_SHOW", name="assignmentstatus"),
+            nullable=False,
+        ),
     )
+
     op.create_table(
         "order_events",
         sa.Column("id", sa.Integer(), primary_key=True),
@@ -101,6 +138,7 @@ def upgrade() -> None:
         sa.Column("payload_json", sa.JSON(), nullable=False),
         sa.Column("created_at", sa.DateTime(timezone=True), server_default=sa.text("now()")),
     )
+
     op.create_table(
         "strikes",
         sa.Column("id", sa.Integer(), primary_key=True),
@@ -111,12 +149,13 @@ def upgrade() -> None:
         sa.Column("created_at", sa.DateTime(timezone=True), server_default=sa.text("now()")),
         sa.Column("resolved_at", sa.DateTime(timezone=True), nullable=True),
     )
+
     op.create_table(
         "payouts",
         sa.Column("id", sa.Integer(), primary_key=True),
         sa.Column("order_id", sa.Integer(), sa.ForeignKey("orders.id"), nullable=False),
         sa.Column("worker_user_id", sa.Integer(), sa.ForeignKey("users.id"), nullable=False),
-        sa.Column("amount", sa.Numeric(10,2), nullable=False),
+        sa.Column("amount", sa.Numeric(10, 2), nullable=False),
         sa.Column("status", sa.Enum("PENDING", "PAID", name="payoutstatus"), nullable=False),
         sa.Column("paid_at", sa.DateTime(timezone=True), nullable=True),
         sa.Column("manager_user_id", sa.Integer(), sa.ForeignKey("users.id"), nullable=True),
@@ -124,5 +163,5 @@ def upgrade() -> None:
 
 
 def downgrade() -> None:
-    for table in ["payouts","strikes","order_events","assignments","order_responses","orders","workers","clients","users"]:
+    for table in ["payouts", "strikes", "order_events", "assignments", "order_responses", "orders", "workers", "clients", "users"]:
         op.drop_table(table)

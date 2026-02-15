@@ -19,7 +19,8 @@ from sqlalchemy import (
     UniqueConstraint,
     func,
 )
-from sqlalchemy.orm import Mapped, mapped_column, relationship
+from sqlalchemy.dialects.postgresql import JSONB
+from sqlalchemy.orm import Mapped, mapped_column
 
 from core.db.base import Base
 from core.enums import (
@@ -65,7 +66,10 @@ class Worker(Base):
     city: Mapped[str] = mapped_column(String(128), default="Irkutsk")
     photo_file_id: Mapped[str | None] = mapped_column(String(512), nullable=True)
     passport_file_id: Mapped[str | None] = mapped_column(String(512), nullable=True)
-    skills: Mapped[list[str]] = mapped_column(JSON, default=list)
+
+    # JSONB required for contains() queries in PostgreSQL
+    skills: Mapped[list[str]] = mapped_column(JSONB, nullable=False, server_default="[]")
+
     is_self_employed: Mapped[bool] = mapped_column(Boolean, default=False)
     status: Mapped[WorkerProfileStatus] = mapped_column(Enum(WorkerProfileStatus), default=WorkerProfileStatus.NEW)
     xp: Mapped[int] = mapped_column(Integer, default=0)
